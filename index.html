@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dream Archive & Journal</title>
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -106,7 +106,7 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.36-6.36l-.7.7M6.34 17.66l-.7.7m12.72 0l-.7-.7M6.34 6.34l-.7-.7M12 8a4 4 0 100 8 4 4 0 000-8z" />
           </svg>
-          <span class="hidden md:inline">AI Analyzer</span>
+          <span class="hidden md:inline">Dream Search</span>
         </button>
 
         <button
@@ -299,7 +299,7 @@
   <footer class="border-t border-slate-200 bg-white mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
       <span>Dream Archive &amp; Journal — Curated literary dreams &amp; personal reflections</span>
-      <span>Powered by Gemini AI &amp; Firebase</span>
+      <span>Search powered by Google</span>
     </div>
   </footer>
 
@@ -352,7 +352,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
-            Analyze with AI
+            Search on Google
           </button>
 
           <button id="readEditBtn" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
@@ -455,8 +455,8 @@
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
         <div>
-          <h2 class="text-lg font-semibold text-slate-900">AI Dream &amp; Literary Analyzer</h2>
-          <p class="text-xs text-slate-500">Paste any dream or literary passage for Gemini AI insights</p>
+          <h2 class="text-lg font-semibold text-slate-900">Dream &amp; Literary Search</h2>
+          <p class="text-xs text-slate-500">Paste any dream or literary passage to search its meaning on Google</p>
         </div>
         <button id="closeAiModalBtn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition" aria-label="Close">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -478,7 +478,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
             </svg>
-            Analyze with Gemini
+            Search on Google
           </button>
 
           <button id="copyCustomPromptBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
@@ -1217,6 +1217,10 @@
       }
     }
 
+    function googleSearch(q) {
+      window.open('https://www.google.com/search?q=' + encodeURIComponent(q + ' dream meaning'), '_blank', 'noopener');
+    }
+
     // Event Listeners
     searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
@@ -1326,24 +1330,8 @@
     document.getElementById('readFavBtn').addEventListener('click', () => {
       if (activeReadEntry) toggleFavorite(activeReadEntry.id);
     });
-    document.getElementById('readAnalyzeBtn').addEventListener('click', async () => {
-      if (!activeReadEntry) return;
-      const box = document.getElementById('readAiBox');
-      const loading = document.getElementById('readAiLoading');
-      const output = document.getElementById('readAiOutput');
-      box.classList.remove('hidden');
-      loading.classList.remove('hidden');
-      output.textContent = '';
-
-      try {
-        const prompt = buildCrossAiPrompt(activeReadEntry.title, activeReadEntry.author || 'Unknown', activeReadEntry.content);
-        const text = await callGemini(prompt);
-        output.textContent = text;
-      } catch (err) {
-        output.textContent = `${err.message || 'Gemini analysis failed.'}\n\nYou can use the "Copy Prompt for Other AIs" button below to analyze this entry.`;
-      } finally {
-        loading.classList.add('hidden');
-      }
+    document.getElementById('readAnalyzeBtn').addEventListener('click', () => {
+      if (activeReadEntry) googleSearch(activeReadEntry.title);
     });
     document.getElementById('copyEntryPromptBtn').addEventListener('click', () => {
       if (!activeReadEntry) return;
@@ -1481,27 +1469,10 @@
       }
     });
 
-    document.getElementById('runAiBtn').addEventListener('click', async () => {
-      const input = document.getElementById('aiInputText').value.trim();
-      if (!input) {
-        showToast('Please enter a dream or passage first');
-        return;
-      }
-      const loading = document.getElementById('aiModalLoading');
-      const resultBox = document.getElementById('aiModalResult');
-      loading.classList.remove('hidden');
-      resultBox.classList.add('hidden');
-      try {
-        const prompt = buildCrossAiPrompt('Custom Dream / Passage', 'User Input', input);
-        const text = await callGemini(prompt);
-        resultBox.textContent = text;
-        resultBox.classList.remove('hidden');
-      } catch (err) {
-        resultBox.textContent = `${err.message || 'Gemini analysis failed.'}\n\nYou can use "Copy Prompt for Other AIs" to paste this into Claude, Copilot, or Perplexity.`;
-        resultBox.classList.remove('hidden');
-      } finally {
-        loading.classList.add('hidden');
-      }
+    document.getElementById('runAiBtn').addEventListener('click', () => {
+      const text = document.getElementById('aiInputText').value.trim();
+      if (text) googleSearch(text.slice(0, 200));
+      else showToast('Please enter a dream or passage first');
     });
 
     document.getElementById('copyCustomPromptBtn').addEventListener('click', () => {
@@ -1516,29 +1487,8 @@
 
     // Backend search interpretation
     let lastSearchInterpretation = null;
-    document.getElementById('interpretSearchBtn').addEventListener('click', async () => {
-      const q = searchQuery.trim();
-      if (!q) return;
-      const box = document.getElementById('searchInterpretationBox');
-      const loading = document.getElementById('searchAiLoading');
-      const output = document.getElementById('searchAiOutput');
-      const saveBtn = document.getElementById('saveSearchAiBtn');
-      box.classList.remove('hidden');
-      loading.classList.remove('hidden');
-      saveBtn.classList.add('hidden');
-      output.textContent = '';
-
-      try {
-        const prompt = buildCrossAiPrompt(q, 'Dream Search Query', q);
-        const text = await callGemini(prompt);
-        output.textContent = text;
-        lastSearchInterpretation = { query: q, text };
-        saveBtn.classList.remove('hidden');
-      } catch (err) {
-        output.textContent = `${err.message || 'Dream interpretation failed.'}\n\nCheck that GEMINI_API_KEY is configured on the server.`;
-      } finally {
-        loading.classList.add('hidden');
-      }
+    document.getElementById('interpretSearchBtn').addEventListener('click', () => {
+      if (searchQuery.trim()) googleSearch(searchQuery.trim());
     });
 
     document.getElementById('closeSearchAiBtn').addEventListener('click', () => {
