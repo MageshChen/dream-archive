@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dream Archive & Journal</title>
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    @keyframes spotlight-drift {
+      from { transform: translate3d(0, 0, 0) scale(1); }
+      to { transform: translate3d(-18px, 14px, 0) scale(1.08); }
+    }
+    @keyframes spotlight-enter {
+      from { opacity: 0.55; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .dream-spotlight {
+      isolation: isolate;
+    }
+    .dream-spotlight::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      width: 22rem;
+      height: 22rem;
+      top: -13rem;
+      right: -5rem;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(129, 140, 248, 0.38), transparent 68%);
+      animation: spotlight-drift 14s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .spotlight-enter {
+      animation: spotlight-enter 260ms ease-out both;
+    }
+    .entry-card {
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .entry-card:hover {
+      transform: translateY(-3px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    /* Subtle highlight for search matches */
+    mark.search-hl {
+      background-color: #fef08a;
+      color: #1e293b;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+    /* Clean custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-semibold text-slate-900 leading-tight truncate">Dream Archive &amp; Journal</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Literary dreams, classic symbols &amp; personal reflections</p>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="openAiAnalyzerBtn"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9h-1M4.34 12h-1m15.36-6.36l-.7.7M6.34 17.66l-.7.7m12.72 0l-.7-.7M6.34 6.34l-.7-.7M12 8a4 4 0 100 8 4 4 0 000-8z" />
+          </svg>
+          <span class="hidden md:inline">AI Analyzer</span>
+        </button>
+
+        <button
+          id="openNewEntryBtn"
+          class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors shadow-sm"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>New Entry</span>
+        </button>
+
+        <div id="userBadge" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-600 bg-slate-100 rounded-lg" title="Your sync session ID">
+          <span class="w-2 h-2 rounded-full bg-emerald-500" id="syncDot"></span>
+          <span id="userStatusText">Connecting…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
+
+    <!-- Daily Dream Spotlight -->
+    <section id="dreamSpotlight" class="dream-spotlight relative overflow-hidden rounded-3xl p-5 sm:p-7 mb-6 bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-800 text-white shadow-lg" aria-labelledby="spotlightTitle">
+      <div class="relative z-10 grid gap-5 md:grid-cols-[1fr_auto] md:items-end">
+        <div id="spotlightContent" class="spotlight-enter min-w-0" aria-live="polite">
+          <div class="flex items-center gap-2 text-indigo-200 text-xs font-semibold uppercase tracking-[0.18em] mb-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2m0 14v2M5.64 5.64l1.42 1.42m9.88 9.88l1.42 1.42M3 12h2m14 0h2M5.64 18.36l1.42-1.42m9.88-9.88l1.42-1.42M12 8a4 4 0 100 8 4 4 0 000-8z" />
+            </svg>
+            <span>Today's dream spotlight</span>
+            <span aria-hidden="true">·</span>
+            <span id="spotlightDate" class="normal-case tracking-normal"></span>
+          </div>
+          <div class="flex items-center gap-2 mb-2">
+            <span id="spotlightCategory" class="px-2.5 py-1 text-[11px] font-medium rounded-full bg-white/10 text-indigo-100 border border-white/10"></span>
+            <span id="spotlightPosition" class="text-xs text-slate-300"></span>
+          </div>
+          <h2 id="spotlightTitle" class="text-2xl sm:text-3xl font-semibold leading-tight tracking-tight"></h2>
+          <p id="spotlightAuthor" class="text-sm text-indigo-200 mt-1"></p>
+          <p id="spotlightSummary" class="max-w-3xl text-sm sm:text-base text-slate-200 leading-relaxed mt-3 line-clamp-3"></p>
+          <div id="spotlightTags" class="flex flex-wrap gap-1.5 mt-4"></div>
+        </div>
+        <div class="flex items-center gap-2 md:flex-col md:items-end md:justify-end">
+          <button id="spotlightReadBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-slate-900 bg-white hover:bg-indigo-50 rounded-xl shadow-sm transition">
+            Explore this dream
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7l7 7-7 7" />
+            </svg>
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="spotlightPrevBtn" type="button" aria-label="Previous spotlight" class="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-white/20 text-white hover:bg-white/10 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7 7l-7-7 7-7" />
+              </svg>
+            </button>
+            <button id="spotlightNextBtn" type="button" aria-label="Next spotlight" class="w-10 h-10 inline-flex items-center justify-center rounded-xl border border-white/20 text-white hover:bg-white/10 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-7-7l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search, Filter & Sort Controls -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-4 mb-6 shadow-xs space-y-4">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Live Search -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search titles, authors, tags, or dream words (e.g. Shakespeare, flying, mirror)…"
+            class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+          />
+          <button
+            id="clearSearchBtn"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            aria-label="Clear search"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Sort Select -->
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="sortSelect" class="text-xs font-medium text-slate-500 whitespace-nowrap">Sort by</label>
+          <select
+            id="sortSelect"
+            class="py-2.5 pl-3 pr-8 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700"
+          >
+            <option value="mostRead">Most Read</option>
+            <option value="newest">Newest</option>
+            <option value="az">Alphabetical (A–Z)</option>
+            <option value="author">Author</option>
+            <option value="favorites">Favorites First</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+        <button id="onlineSearchBtn" type="button" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">
+          Search YouTube
+        </button>
+        <label for="onlineMediaType" class="sr-only">YouTube media type</label>
+        <select id="onlineMediaType" class="py-2 pl-3 pr-8 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700">
+          <option value="all">Videos &amp; music/audio</option>
+          <option value="video">Videos</option>
+          <option value="music">Music / audio</option>
+        </select>
+        <span class="text-xs text-slate-500">Online results are sorted by most viewed.</span>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="categoryFilters">
+        <button data-category="All" class="cat-pill active px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-900 text-white whitespace-nowrap transition">All</button>
+        <button data-category="Literary Works" class="cat-pill px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">Literary Works</button>
+        <button data-category="Dream Symbols" class="cat-pill px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">Dream Symbols</button>
+        <button data-category="Psychology & Theory" class="cat-pill px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">Psychology &amp; Theory</button>
+        <button data-category="My Journal" class="cat-pill px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">My Journal</button>
+        <button data-category="Favorites" class="cat-pill px-3.5 py-1.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">Favorites</button>
+      </div>
+    </section>
+
+    <!-- Results Meta -->
+    <div class="flex items-center justify-between mb-4 px-1 gap-2 flex-wrap">
+      <p id="resultsCount" class="text-xs sm:text-sm text-slate-500">Loading archive…</p>
+      <div class="flex items-center gap-2">
+        <button id="interpretSearchBtn" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+          Interpret this dream
+        </button>
+        <p id="userIdDisplay" class="text-[11px] text-slate-400 truncate max-w-[200px] sm:max-w-xs hidden"></p>
+      </div>
+    </div>
+
+    <!-- Backend Search Interpretation Box -->
+    <div id="searchInterpretationBox" class="hidden mb-6 bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 sm:p-5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h3 class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Backend Dream Interpretation</h3>
+        <div class="flex items-center gap-2">
+          <span id="searchAiLoading" class="hidden text-xs text-indigo-600">Searching backend…</span>
+          <button id="saveSearchAiBtn" class="hidden px-2.5 py-1 text-xs font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-md transition">Save to Journal</button>
+          <button id="closeSearchAiBtn" class="text-xs text-slate-500 hover:text-slate-700">Dismiss</button>
+        </div>
+      </div>
+      <div id="searchAiOutput" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+    </div>
+
+    <!-- Online YouTube Results -->
+    <section id="onlineResultsSection" class="hidden mb-6 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs" aria-live="polite">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">YouTube results</h2>
+          <p id="onlineSearchStatus" class="text-xs text-slate-500 mt-0.5">Sorted by most viewed</p>
+        </div>
+        <button id="clearOnlineResultsBtn" type="button" class="text-xs text-slate-500 hover:text-slate-700">Clear</button>
+      </div>
+      <div id="onlineResultsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- Card Grid -->
+    <section id="entriesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+      <!-- Cards rendered dynamically -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white border border-dashed border-slate-300 rounded-2xl">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-semibold text-slate-800 mb-1">No matching dreams found</h3>
+      <p class="text-sm text-slate-500 mb-4">Try a different keyword or category, or record a new entry in your journal.</p>
+      <button id="emptyResetBtn" class="px-4 py-2 text-sm font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+        Reset filters
+      </button>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Dream Archive &amp; Journal — Curated literary dreams &amp; personal reflections</span>
+      <span>Powered by Gemini AI &amp; Firebase</span>
+    </div>
+  </footer>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- 1. Read Entry Modal -->
+  <div id="readModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap mb-1.5">
+            <span id="readCategory" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700"></span>
+            <span id="readScopeBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hidden">Private</span>
+            <span class="text-xs text-slate-400 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              <span id="readCountText">0</span> reads
+            </span>
+          </div>
+          <h2 id="readTitle" class="text-xl font-semibold text-slate-900 leading-snug"></h2>
+          <p id="readAuthor" class="text-sm text-slate-500 mt-0.5"></p>
+        </div>
+        <button id="closeReadModalBtn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition shrink-0" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="px-5 sm:px-6 py-5 overflow-y-auto space-y-5 flex-1">
+        <div id="readContent" class="text-sm sm:text-[15px] leading-relaxed text-slate-700 whitespace-pre-line"></div>
+
+        <!-- Tags -->
+        <div id="readTags" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Actions Bar inside Modal -->
+        <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+          <button id="readFavBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+            <svg id="readFavIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 116.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z" />
+            </svg>
+            <span id="readFavLabel">Favorite</span>
+          </button>
+
+          <button id="readAnalyzeBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Analyze with AI
+          </button>
+
+          <button id="readEditBtn" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            Edit
+          </button>
+          <button id="readDeleteBtn" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition">
+            Delete
+          </button>
+        </div>
+
+        <!-- Inline AI Analysis Output -->
+        <div id="readAiBox" class="hidden bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-semibold uppercase tracking-wide text-indigo-700">Gemini AI Insight</h4>
+            <span id="readAiLoading" class="hidden text-xs text-indigo-600">Analyzing…</span>
+          </div>
+          <div id="readAiOutput" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+        </div>
+
+        <!-- Copy Prompt for Other AIs -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h4 class="text-xs font-semibold text-slate-700">Copy Prompt for Other AIs</h4>
+            <button id="copyEntryPromptBtn" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium bg-white border border-slate-200 hover:bg-slate-100 rounded-md transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copy Prompt
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">Paste into another AI assistant to compare interpretations:</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Open Claude ↗</a>
+            <a href="https://copilot.microsoft.com" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Open Copilot ↗</a>
+            <a href="https://www.perplexity.ai" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Open Perplexity ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. New / Edit Journal Entry Modal -->
+  <div id="entryFormModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="formModalTitle" class="text-lg font-semibold text-slate-900">New Dream Entry</h2>
+        <button id="closeFormModalBtn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="entryForm" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editEntryId" value="" />
+
+        <div>
+          <label for="entryTitle" class="block text-xs font-medium text-slate-700 mb-1">Title *</label>
+          <input id="entryTitle" type="text" required placeholder="e.g., Walking through an endless library" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="entryAuthor" class="block text-xs font-medium text-slate-700 mb-1">Author / Source</label>
+            <input id="entryAuthor" type="text" placeholder="e.g., Personal Journal" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="entryCategory" class="block text-xs font-medium text-slate-700 mb-1">Category *</label>
+            <select id="entryCategory" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="My Journal">My Journal</option>
+              <option value="Literary Works">Literary Works</option>
+              <option value="Dream Symbols">Dream Symbols</option>
+              <option value="Psychology & Theory">Psychology &amp; Theory</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="entryContent" class="block text-xs font-medium text-slate-700 mb-1">Dream Description / Summary *</label>
+          <textarea id="entryContent" rows="5" required placeholder="Write the dream, literary passage, or interpretation…" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+        </div>
+
+        <div>
+          <label for="entryTags" class="block text-xs font-medium text-slate-700 mb-1">Tags (comma-separated)</label>
+          <input id="entryTags" type="text" placeholder="e.g., flying, memory, water, surreal" class="w-full px-3.5 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <p class="text-[11px] text-slate-500">Entries you add are saved privately to your personal journal.</p>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" id="cancelFormBtn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+          <button type="submit" id="saveEntryBtn" class="px-4 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Standalone AI Dream & Literary Analyzer Modal -->
+  <div id="aiModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">AI Dream &amp; Literary Analyzer</h2>
+          <p class="text-xs text-slate-500">Paste any dream or literary passage for Gemini AI insights</p>
+        </div>
+        <button id="closeAiModalBtn" class="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition" aria-label="Close">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <textarea
+          id="aiInputText"
+          rows="4"
+          placeholder="Example: I dreamed I was opening doors in an old house overlooking a calm ocean, and each room held a mirror reflecting a different season…"
+          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+        ></textarea>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="runAiBtn" class="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Analyze with Gemini
+          </button>
+
+          <button id="copyCustomPromptBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+            Copy Prompt for Other AIs
+          </button>
+        </div>
+
+        <div id="aiModalLoading" class="hidden text-sm text-indigo-600 font-medium">Analyzing dream symbolism and literary connections…</div>
+
+        <div id="aiModalResult" class="hidden bg-indigo-50/60 border border-indigo-100 rounded-xl p-4 text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+          <p class="text-xs text-slate-500 mb-2">Compare this dream with other AI assistants (direct client API calls to third-party providers aren't used to keep keys safe):</p>
+          <div class="flex flex-wrap gap-2">
+            <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Claude ↗</a>
+            <a href="https://copilot.microsoft.com" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Copilot ↗</a>
+            <a href="https://www.perplexity.ai" target="_blank" rel="noopener noreferrer" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 transition">Perplexity ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Delete Confirmation Modal (no confirm()) -->
+  <div id="confirmDeleteModal" class="fixed inset-0 z-60 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="text-base font-semibold text-slate-900">Delete journal entry?</h3>
+      <p class="text-sm text-slate-600">This will permanently remove this entry from your personal dream journal.</p>
+      <div class="flex justify-end gap-2">
+        <button id="cancelDeleteBtn" class="px-3.5 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Cancel</button>
+        <button id="confirmDeleteBtn" class="px-3.5 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-70 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+  <!-- Application Script -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection,
+      increment
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Curated Literary & Classic Dream Symbol Seed Data
+    const CURATED_ARCHIVE = [
+      {
+        id: "lit-midsummer",
+        title: "A Midsummer Night's Dream",
+        author: "William Shakespeare",
+        category: "Literary Works",
+        content: "In Shakespeare's comedy, the enchanted forest outside Athens becomes a dreamlike realm where lovers' identities, desires, and realities shift beneath the moonlight. Puck closes the play by inviting the audience to treat any strangeness as a 'weak and idle theme, no more yielding but a dream.' Literature often uses dreams to safely explore chaos, transformation, and desire before returning to waking order.",
+        tags: ["shakespeare", "transformation", "illusion", "forest", "comedy"],
+        readCount: 142,
+        createdAt: 1700000001000,
+        isCurated: true
+      },
+      {
+        id: "lit-macbeth",
+        title: "Macbeth: Sleep & Guilty Dreams",
+        author: "William Shakespeare",
+        category: "Literary Works",
+        content: "After murdering King Duncan, Macbeth hears a voice crying 'Sleep no more! Macbeth does murder sleep.' Sleep is framed as 'the balm of hurt minds' and 'chief nourisher in life's feast.' Later, Lady Macbeth's sleepwalking scene shows the subconscious refusing to stay silent, revealing guilt that waking composure tries to hide.",
+        tags: ["shakespeare", "guilt", "insomnia", "sleepwalking", "conscience"],
+        readCount: 118,
+        createdAt: 1700000002000,
+        isCurated: true
+      },
+      {
+        id: "lit-alice",
+        title: "Alice's Adventures in Wonderland",
+        author: "Lewis Carroll",
+        category: "Literary Works",
+        content: "Falling down the rabbit hole mirrors the classic dream sensation of sudden descent into an illogical world. Time stretches, bodies shrink and grow, and social rules invert. Carroll captured how dream logic feels entirely urgent from the inside, only dissolving into absurdity the moment Alice wakes on the riverbank.",
+        tags: ["falling", "absurdity", "wonderland", "childhood", "time"],
+        readCount: 164,
+        createdAt: 1700000003000,
+        isCurated: true
+      },
+      {
+        id: "lit-poe-dream",
+        title: "A Dream Within a Dream",
+        author: "Edgar Allan Poe",
+        category: "Literary Works",
+        content: "Poe's melancholic poem asks whether all perception—love, memory, and time slipping like grains of sand through the fingers—is merely 'a dream within a dream.' His writing exemplifies the Romantic fascination with the thin boundary between waking consciousness, memory, and illusion.",
+        tags: ["poe", "poetry", "time", "illusion", "loss"],
+        readCount: 131,
+        createdAt: 1700000004000,
+        isCurated: true
+      },
+      {
+        id: "lit-kubla-khan",
+        title: "Kubla Khan (A Vision in a Dream)",
+        author: "Samuel Taylor Coleridge",
+        category: "Literary Works",
+        content: "Coleridge famously claimed he composed this vivid poem in an opium-laced dream after reading about Xanadu. Interrupted by a 'person on business from Porlock,' he forgot most of the remaining lines—making the poem an enduring symbol of fragile dream inspiration that slips away on waking.",
+        tags: ["coleridge", "inspiration", "poetry", "memory", "creativity"],
+        readCount: 95,
+        createdAt: 1700000005000,
+        isCurated: true
+      },
+      {
+        id: "lit-frankenstein",
+        title: "Frankenstein's Waking Dream Origin",
+        author: "Mary Shelley",
+        category: "Literary Works",
+        content: "During the rainy summer of 1816 at Villa Diodati, Mary Shelley experienced a vivid 'waking dream' of a pale student kneeling beside the creature he had assembled. That single nocturnal vision became the seed of Frankenstein, illustrating how dreams fuse anxieties about science, creation, and loneliness into lasting myth.",
+        tags: ["shelley", "gothic", "creation", "nightmare", "inspiration"],
+        readCount: 153,
+        createdAt: 1700000006000,
+        isCurated: true
+      },
+      {
+        id: "lit-kafka-shore",
+        title: "Kafka on the Shore",
+        author: "Haruki Murakami",
+        category: "Literary Works",
+        content: "Murakami treats dreams as porous borders between parallel realities, memory, and responsibility. As one character notes, 'In dreams begin responsibilities.' His surreal fiction blends ordinary everyday details with uncanny dream events so smoothly that readers feel the emotional truth beneath the mystery.",
+        tags: ["murakami", "surrealism", "responsibility", "memory", "parallel"],
+        readCount: 112,
+        createdAt: 1700000007000,
+        isCurated: true
+      },
+      {
+        id: "psy-freud",
+        title: "The Interpretation of Dreams",
+        author: "Sigmund Freud",
+        category: "Psychology & Theory",
+        content: "Freud called dreams 'the royal road to a knowledge of the unconscious activities of the mind.' He introduced the distinction between manifest content (the literal story you remember) and latent content (the hidden wishes, tensions, and emotional truths disguised through symbolism).",
+        tags: ["freud", "unconscious", "psychoanalysis", "wish-fulfillment", "theory"],
+        readCount: 178,
+        createdAt: 1700000008000,
+        isCurated: true
+      },
+      {
+        id: "psy-jung",
+        title: "Man and His Symbols",
+        author: "Carl Jung",
+        category: "Psychology & Theory",
+        content: "Unlike Freud, Jung viewed dreams not as disguises but as direct, honest letters from the unconscious. He emphasized archetypes—recurring universal images like the Shadow, the Hero, and the Wise Old Man—believing dreams help restore psychological balance and guide personal growth.",
+        tags: ["jung", "archetypes", "shadow", "symbols", "balance"],
+        readCount: 149,
+        createdAt: 1700000009000,
+        isCurated: true
+      },
+      {
+        id: "sym-flying",
+        title: "Flying Dreams",
+        author: "Classic Symbol Archive",
+        category: "Dream Symbols",
+        content: "Dreaming of soaring above landscapes is widely associated with freedom, rising above stress, or gaining a new perspective on a waking problem. Conversely, struggling to stay airborne can reflect hesitation, fatigue, or fear of losing control.",
+        tags: ["flying", "freedom", "perspective", "control", "lucid"],
+        readCount: 186,
+        createdAt: 1700000010000,
+        isCurated: true
+      },
+      {
+        id: "sym-falling",
+        title: "Falling Dreams",
+        author: "Classic Symbol Archive",
+        category: "Dream Symbols",
+        content: "One of the most common dream motifs worldwide, falling often mirrors insecurity, anxiety, or feeling unsupported during a life transition. Psychologists also note that brief falling sensations while drifting off (hypnic jerks) are a natural transition between wakefulness and sleep.",
+        tags: ["falling", "anxiety", "transition", "insecurity", "sleep"],
+        readCount: 138,
+        createdAt: 1700000011000,
+        isCurated: true
+      },
+      {
+        id: "sym-water",
+        title: "Water: Oceans, Rivers & Rain",
+        author: "Classic Symbol Archive",
+        category: "Dream Symbols",
+        content: "Water frequently symbolizes emotional state and the unconscious mind. Calm lakes and clear streams suggest clarity and peace, while stormy oceans or rising tides can mirror overwhelmed feelings, grief, or deep change waiting to be processed.",
+        tags: ["water", "ocean", "emotion", "unconscious", "clarity"],
+        readCount: 127,
+        createdAt: 1700000012000,
+        isCurated: true
+      },
+      {
+        id: "sym-doors",
+        title: "Doors, Thresholds & Hallways",
+        author: "Classic Symbol Archive",
+        category: "Dream Symbols",
+        content: "A door in a dream represents opportunity, transition, or a boundary between known and unknown parts of the self. Locked doors may signal hesitation or unresolved questions, while discovering a hidden door in a familiar house often points to untapped creativity or new perspectives.",
+        tags: ["doors", "opportunity", "mystery", "house", "transition"],
+        readCount: 104,
+        createdAt: 1700000013000,
+        isCurated: true
+      },
+      {
+        id: "sym-mirrors",
+        title: "Mirrors & Reflections",
+        author: "Classic Symbol Archive",
+        category: "Dream Symbols",
+        content: "Mirrors invite self-examination. A distorted, foggy, or unfamiliar reflection often signals identity shifts, self-doubt, or noticing a side of yourself you rarely acknowledge while awake. In literature, mirrors also act as portals between the real and the imagined.",
+        tags: ["mirror", "identity", "reflection", "self", "portal"],
+        readCount: 119,
+        createdAt: 1700000014000,
+        isCurated: true
+      }
+    ];
+
+    // App State
+    let app = null;
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let appId = typeof __app_id !== 'undefined' ? __app_id : 'dream-archive-default';
+
+    let publicEntries = [...CURATED_ARCHIVE];
+    let privateEntries = [];
+    let favoriteIds = new Set();
+
+    let activeCategory = 'All';
+    let sortBy = 'mostRead';
+    let searchQuery = '';
+    let activeOnlineQuery = '';
+    let onlineSearchController = null;
+    let onlineSearchRequestId = 0;
+    let spotlightIndex = 0;
+    let spotlightInitialized = false;
+    let activeReadEntry = null;
+    let pendingDeleteId = null;
+    let usingFirebase = false;
+    const STORAGE_JOURNAL_KEY = 'dreamArchive.journal.v1';
+    const STORAGE_FAVS_KEY = 'dreamArchive.favorites.v1';
+
+    function loadLocalState() {
+      try {
+        const savedJournal = localStorage.getItem(STORAGE_JOURNAL_KEY);
+        if (savedJournal) privateEntries = JSON.parse(savedJournal);
+        const savedFavs = localStorage.getItem(STORAGE_FAVS_KEY);
+        if (savedFavs) favoriteIds = new Set(JSON.parse(savedFavs));
+      } catch (err) {}
+    }
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(STORAGE_JOURNAL_KEY, JSON.stringify(privateEntries));
+        localStorage.setItem(STORAGE_FAVS_KEY, JSON.stringify([...favoriteIds]));
+      } catch (err) {}
+    }
+
+    // DOM Elements
+    const entriesGrid = document.getElementById('entriesGrid');
+    const emptyState = document.getElementById('emptyState');
+    const resultsCount = document.getElementById('resultsCount');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const onlineMediaType = document.getElementById('onlineMediaType');
+    const onlineResultsSection = document.getElementById('onlineResultsSection');
+    const onlineSearchStatus = document.getElementById('onlineSearchStatus');
+    const onlineResultsGrid = document.getElementById('onlineResultsGrid');
+    const sortSelect = document.getElementById('sortSelect');
+    const categoryFilters = document.getElementById('categoryFilters');
+    const userStatusText = document.getElementById('userStatusText');
+    const userIdDisplay = document.getElementById('userIdDisplay');
+    const syncDot = document.getElementById('syncDot');
+
+    // Modals
+    const readModal = document.getElementById('readModal');
+    const entryFormModal = document.getElementById('entryFormModal');
+    const aiModal = document.getElementById('aiModal');
+    const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+
+    // Toast helper (never use alert/confirm)
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    // Safe HTML escape + search highlight
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function highlightText(text, query) {
+      const safe = escapeHtml(text);
+      if (!query.trim()) return safe;
+      const escapedQuery = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedQuery})`, 'gi');
+      return safe.replace(regex, '<mark class="search-hl">$1</mark>');
+    }
+
+    // Copy to clipboard using execCommand for iframe compatibility
+    function copyTextToClipboard(text, successMsg = 'Prompt copied!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('Could not copy text. Please select and copy manually.');
+      } finally {
+        document.body.removeChild(textarea);
+      }
+    }
+
+    // Combine public + private entries
+    function getAllEntries() {
+      return [...privateEntries, ...publicEntries];
+    }
+
+    function renderSpotlight() {
+      const entries = publicEntries;
+      if (entries.length === 0) return;
+
+      if (!spotlightInitialized) {
+        const today = new Date();
+        const dayNumber = Math.floor(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) / 86400000);
+        spotlightIndex = dayNumber % entries.length;
+        spotlightInitialized = true;
+      }
+      spotlightIndex %= entries.length;
+
+      const entry = entries[spotlightIndex];
+      document.getElementById('spotlightDate').textContent =
+        new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date());
+      document.getElementById('spotlightCategory').textContent = entry.category || 'Dream Archive';
+      document.getElementById('spotlightPosition').textContent =
+        `${String(spotlightIndex + 1).padStart(2, '0')} / ${String(entries.length).padStart(2, '0')}`;
+      document.getElementById('spotlightTitle').textContent = entry.title || 'Untitled dream';
+      document.getElementById('spotlightAuthor').textContent = entry.author || 'Unknown source';
+      document.getElementById('spotlightSummary').textContent = entry.content || '';
+      document.getElementById('spotlightTags').innerHTML = (entry.tags || []).slice(0, 4)
+        .map(tag => `<button type="button" data-spotlight-tag="${escapeHtml(tag)}" class="px-2.5 py-1 text-xs text-indigo-100 bg-white/10 hover:bg-white/20 border border-white/10 rounded-full transition">#${escapeHtml(tag)}</button>`)
+        .join('');
+
+      const content = document.getElementById('spotlightContent');
+      content.classList.remove('spotlight-enter');
+      void content.offsetWidth;
+      content.classList.add('spotlight-enter');
+      document.getElementById('spotlightReadBtn').dataset.entryId = entry.id;
+    }
+
+    function moveSpotlight(direction) {
+      const count = publicEntries.length;
+      if (!count) return;
+      spotlightIndex = (spotlightIndex + direction + count) % count;
+      renderSpotlight();
+    }
+
+    // Render Grid
+    function renderEntries() {
+      const query = searchQuery.trim().toLowerCase();
+      let list = getAllEntries();
+
+      // Category filter
+      if (activeCategory === 'Favorites') {
+        list = list.filter(e => favoriteIds.has(e.id));
+      } else if (activeCategory === 'My Journal') {
+        list = list.filter(e => e.isPrivate);
+      } else if (activeCategory !== 'All') {
+        list = list.filter(e => e.category === activeCategory);
+      }
+
+      // Live keyword search across title, author, tags, and full text
+      if (query) {
+        list = list.filter(e => {
+          const hay = [
+            e.title || '',
+            e.author || '',
+            e.category || '',
+            e.content || '',
+            ...(e.tags || [])
+          ].join(' ').toLowerCase();
+          return hay.includes(query);
+        });
+      }
+
+      // Sorting
+      list.sort((a, b) => {
+        if (sortBy === 'mostRead') {
+          return (b.readCount || 0) - (a.readCount || 0);
+        }
+        if (sortBy === 'newest') {
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        }
+        if (sortBy === 'az') {
+          return (a.title || '').localeCompare(b.title || '');
+        }
+        if (sortBy === 'author') {
+          return (a.author || '').localeCompare(b.author || '');
+        }
+        if (sortBy === 'favorites') {
+          const af = favoriteIds.has(a.id) ? 1 : 0;
+          const bf = favoriteIds.has(b.id) ? 1 : 0;
+          if (bf !== af) return bf - af;
+          return (b.readCount || 0) - (a.readCount || 0);
+        }
+        return 0;
+      });
+
+      resultsCount.textContent = `Showing ${list.length} ${list.length === 1 ? 'entry' : 'entries'}${query ? ` matching "${searchQuery.trim()}"` : ''}`;
+      const interpretBtn = document.getElementById('interpretSearchBtn');
+      if (interpretBtn) interpretBtn.classList.toggle('hidden', query.length < 3);
+
+      if (list.length === 0) {
+        entriesGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      entriesGrid.innerHTML = list.map(entry => {
+        const isFav = favoriteIds.has(entry.id);
+        const excerpt = (entry.content || '').length > 140
+          ? entry.content.slice(0, 140).trim() + '…'
+          : (entry.content || '');
+        const badgeClass = entry.category === 'Literary Works'
+          ? 'bg-indigo-50 text-indigo-700'
+          : entry.category === 'Dream Symbols'
+          ? 'bg-amber-50 text-amber-700'
+          : entry.category === 'Psychology & Theory'
+          ? 'bg-emerald-50 text-emerald-700'
+          : 'bg-slate-100 text-slate-700';
+
+        return `
+          <article
+            data-id="${escapeHtml(entry.id)}"
+            class="entry-card bg-white border border-slate-200 hover:border-indigo-300 rounded-2xl p-5 flex flex-col justify-between transition cursor-pointer shadow-xs hover:shadow-md group"
+          >
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full ${badgeClass}">${escapeHtml(entry.category)}</span>
+                  ${entry.isPrivate ? '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Private</span>' : ''}
+                </div>
+                <button
+                  type="button"
+                  data-fav-id="${escapeHtml(entry.id)}"
+                  class="fav-toggle-btn p-1.5 -m-1 rounded-full hover:bg-rose-50 transition shrink-0 ${isFav ? 'text-rose-500' : 'text-slate-300 hover:text-rose-400'}"
+                  aria-label="Toggle favorite"
+                >
+                  <svg class="w-4 h-4" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 116.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z" />
+                  </svg>
+                </button>
+              </div>
+
+              <h3 class="text-base font-semibold text-slate-900 group-hover:text-indigo-700 transition leading-snug mb-1">
+                ${highlightText(entry.title, searchQuery)}
+              </h3>
+              <p class="text-xs font-medium text-slate-500 mb-3">${highlightText(entry.author || 'Unknown', searchQuery)}</p>
+              <p class="text-sm text-slate-600 leading-relaxed mb-4">${highlightText(excerpt, searchQuery)}</p>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 text-xs text-slate-400">
+              <div class="flex items-center gap-1.5 overflow-hidden">
+                ${(entry.tags || []).slice(0, 2).map(t => `<span class="px-2 py-0.5 bg-slate-50 border border-slate-100 rounded-md truncate">#${highlightText(t, searchQuery)}</span>`).join('')}
+              </div>
+              <span class="flex items-center gap-1 shrink-0 font-medium text-slate-500">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                ${entry.readCount || 0}
+              </span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // Open Read Modal & increment readCount
+    async function openReadModal(entryId) {
+      const entry = getAllEntries().find(e => e.id === entryId);
+      if (!entry) return;
+      activeReadEntry = entry;
+
+      // Increment read count locally
+      entry.readCount = (entry.readCount || 0) + 1;
+
+      // Update UI
+      document.getElementById('readTitle').textContent = entry.title;
+      document.getElementById('readAuthor').textContent = entry.author || 'Unknown';
+      document.getElementById('readCategory').textContent = entry.category;
+      document.getElementById('readScopeBadge').classList.toggle('hidden', !entry.isPrivate);
+      document.getElementById('readCountText').textContent = entry.readCount;
+      document.getElementById('readContent').textContent = entry.content;
+
+      const tagsEl = document.getElementById('readTags');
+      tagsEl.innerHTML = (entry.tags || []).map(t =>
+        `<span class="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">#${escapeHtml(t)}</span>`
+      ).join('');
+
+      // Reset inline AI box
+      document.getElementById('readAiBox').classList.add('hidden');
+      document.getElementById('readAiOutput').textContent = '';
+
+      // Show Edit/Delete only for private entries
+      document.getElementById('readEditBtn').classList.toggle('hidden', !entry.isPrivate);
+      document.getElementById('readDeleteBtn').classList.toggle('hidden', !entry.isPrivate);
+
+      updateReadFavButton();
+
+      readModal.classList.remove('hidden');
+      readModal.classList.add('flex');
+      renderEntries();
+
+      // Persist readCount in Firestore
+      if (usingFirebase && db && currentUser) {
+        try {
+          if (entry.isPrivate) {
+            const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'journal', entry.id);
+            await updateDoc(ref, { readCount: increment(1) });
+          } else {
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'archive', entry.id);
+            await setDoc(ref, { ...entry, readCount: entry.readCount }, { merge: true });
+          }
+        } catch (err) {
+          // Non-fatal: keep local increment
+        }
+      }
+    }
+
+    function updateReadFavButton() {
+      if (!activeReadEntry) return;
+      const isFav = favoriteIds.has(activeReadEntry.id);
+      const icon = document.getElementById('readFavIcon');
+      const label = document.getElementById('readFavLabel');
+      const btn = document.getElementById('readFavBtn');
+      icon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+      btn.classList.toggle('text-rose-600', isFav);
+      btn.classList.toggle('border-rose-200', isFav);
+      btn.classList.toggle('bg-rose-50', isFav);
+      label.textContent = isFav ? 'Favorited' : 'Favorite';
+    }
+
+    // Toggle Favorite
+    async function toggleFavorite(entryId) {
+      const wasFav = favoriteIds.has(entryId);
+      if (wasFav) {
+        favoriteIds.delete(entryId);
+      } else {
+        favoriteIds.add(entryId);
+      }
+      renderEntries();
+      if (activeReadEntry && activeReadEntry.id === entryId) {
+        updateReadFavButton();
+      }
+      saveLocalState();
+      showToast(wasFav ? 'Removed from favorites' : 'Added to favorites');
+
+      if (usingFirebase && db && currentUser) {
+        try {
+          const favRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'favorites', entryId);
+          if (wasFav) {
+            await deleteDoc(favRef);
+          } else {
+            await setDoc(favRef, { entryId, addedAt: Date.now() });
+          }
+        } catch (err) {
+          // Keep optimistic UI state
+        }
+      }
+    }
+
+    // Backend AI Call via /api/analyze (keeps GEMINI_API_KEY server-side)
+    async function callGemini(promptText) {
+      const response = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if ([404, 405, 501].includes(response.status)) {
+          throw new Error('The local API server is not running. Start it with `node dev-server.mjs`.');
+        }
+        throw new Error(result.error || `API error: ${response.status}`);
+      }
+      if (!result.text) throw new Error('Empty response from backend');
+      return result.text;
+    }
+
+    function formatViewCount(value) {
+      return new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+    }
+
+    async function searchYouTube() {
+      const query = searchQuery.trim();
+      if (!query) {
+        showToast('Enter a search term first');
+        searchInput.focus();
+        return;
+      }
+
+      activeOnlineQuery = query;
+      const requestId = ++onlineSearchRequestId;
+      if (onlineSearchController) onlineSearchController.abort();
+      onlineSearchController = new AbortController();
+      onlineResultsSection.classList.remove('hidden');
+      onlineSearchStatus.textContent = `Searching YouTube for "${query}"…`;
+      onlineResultsGrid.innerHTML = '';
+
+      const params = new URLSearchParams({
+        q: query,
+        type: onlineMediaType.value
+      });
+
+      try {
+        const response = await fetch(`/api/search?${params.toString()}`, {
+          signal: onlineSearchController.signal
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.error || `YouTube search failed (${response.status})`);
+        }
+        if (requestId !== onlineSearchRequestId) return;
+
+        const videos = Array.isArray(result.items) ? result.items : [];
+        onlineSearchStatus.textContent = videos.length
+          ? `${videos.length} ${videos.length === 1 ? 'result' : 'results'} for "${query}" · sorted by most viewed`
+          : `No YouTube results found for "${query}".`;
+        onlineResultsGrid.innerHTML = videos.map(video => `
+          <a href="https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}" target="_blank" rel="noopener noreferrer" class="group overflow-hidden rounded-xl border border-slate-200 hover:border-rose-300 transition">
+            <img src="${escapeHtml(video.thumbnail)}" alt="" loading="lazy" class="w-full aspect-video object-cover bg-slate-100" />
+            <div class="p-3">
+              <h3 class="text-sm font-semibold text-slate-900 group-hover:text-rose-700 line-clamp-2">${escapeHtml(video.title)}</h3>
+              <p class="text-xs text-slate-500 mt-1">${escapeHtml(video.channelTitle)}</p>
+              <p class="text-xs text-slate-500 mt-2">${formatViewCount(video.viewCount)} views</p>
+            </div>
+          </a>
+        `).join('');
+      } catch (err) {
+        if (err.name === 'AbortError' || requestId !== onlineSearchRequestId) return;
+        onlineSearchStatus.textContent = err.message || 'YouTube search failed. Please try again.';
+      }
+    }
+
+    function buildCrossAiPrompt(title, author, content) {
+      return `Please analyze the following dream/literary entry:\nTitle: ${title}\nSource/Author: ${author}\n\n"${content}"\n\nPlease cover:\n1. General dream interpretation & psychological themes\n2. Literary symbolism & connections to classic works\n3. Key matching themes and tags`;
+    }
+
+    // Firebase Initialization (Strict Rules 1, 2, 3)
+    async function initFirebase() {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        userStatusText.textContent = 'Local session';
+        syncDot.classList.replace('bg-emerald-500', 'bg-amber-400');
+        renderEntries();
+        return;
+      }
+
+      try {
+        const firebaseConfig = JSON.parse(__firebase_config);
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        // RULE 3: Auth before any Firestore queries
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        currentUser = auth.currentUser;
+        if (!currentUser) return;
+
+        usingFirebase = true;
+        userStatusText.textContent = 'Synced';
+        userIdDisplay.textContent = `ID: ${currentUser.uid}`;
+        userIdDisplay.classList.remove('hidden');
+
+        // Listen to public archive (RULE 1 & RULE 2: simple collection query)
+        const pubCol = collection(db, 'artifacts', appId, 'public', 'data', 'archive');
+        onSnapshot(pubCol, (snapshot) => {
+          if (snapshot.empty) {
+            // Seed curated archive once into Firestore
+            CURATED_ARCHIVE.forEach(item => {
+              const ref = doc(db, 'artifacts', appId, 'public', 'data', 'archive', item.id);
+              setDoc(ref, item, { merge: true }).catch(() => {});
+            });
+            publicEntries = [...CURATED_ARCHIVE];
+          } else {
+            const byId = new Map(CURATED_ARCHIVE.map(c => [c.id, { ...c }]));
+            snapshot.forEach(d => {
+              byId.set(d.id, { ...byId.get(d.id), ...d.data(), id: d.id });
+            });
+            publicEntries = Array.from(byId.values());
+          }
+          renderSpotlight();
+          renderEntries();
+        }, () => {
+          // Error callback: keep curated fallback
+          renderEntries();
+        });
+
+        // Listen to user's private journal
+        const privCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'journal');
+        onSnapshot(privCol, (snapshot) => {
+          privateEntries = snapshot.docs.map(d => ({
+            ...d.data(),
+            id: d.id,
+            isPrivate: true
+          }));
+          renderEntries();
+        }, () => {});
+
+        // Listen to user's favorites
+        const favCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'favorites');
+        onSnapshot(favCol, (snapshot) => {
+          favoriteIds = new Set(snapshot.docs.map(d => d.id));
+          renderEntries();
+          if (activeReadEntry) updateReadFavButton();
+        }, () => {});
+
+      } catch (err) {
+        userStatusText.textContent = 'Local session';
+        syncDot.classList.replace('bg-emerald-500', 'bg-amber-400');
+        renderEntries();
+      }
+    }
+
+    // Event Listeners
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderEntries();
+    });
+
+    document.getElementById('spotlightPrevBtn').addEventListener('click', () => moveSpotlight(-1));
+    document.getElementById('spotlightNextBtn').addEventListener('click', () => moveSpotlight(1));
+    document.getElementById('spotlightReadBtn').addEventListener('click', (event) => {
+      openReadModal(event.currentTarget.dataset.entryId);
+    });
+    document.getElementById('spotlightTags').addEventListener('click', (event) => {
+      const tagButton = event.target.closest('[data-spotlight-tag]');
+      if (!tagButton) return;
+      searchInput.value = tagButton.dataset.spotlightTag;
+      searchQuery = tagButton.dataset.spotlightTag;
+      clearSearchBtn.classList.remove('hidden');
+      renderEntries();
+      searchInput.focus();
+    });
+
+    document.getElementById('onlineSearchBtn').addEventListener('click', searchYouTube);
+    searchInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        searchYouTube();
+      }
+    });
+    onlineMediaType.addEventListener('change', () => {
+      if (activeOnlineQuery && searchQuery.trim()) searchYouTube();
+    });
+    document.getElementById('clearOnlineResultsBtn').addEventListener('click', () => {
+      activeOnlineQuery = '';
+      onlineSearchRequestId += 1;
+      if (onlineSearchController) onlineSearchController.abort();
+      onlineResultsGrid.innerHTML = '';
+      onlineResultsSection.classList.add('hidden');
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderEntries();
+    });
+
+    sortSelect.addEventListener('change', (e) => {
+      sortBy = e.target.value;
+      renderEntries();
+    });
+
+    categoryFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('.cat-pill');
+      if (!btn) return;
+      activeCategory = btn.dataset.category;
+      document.querySelectorAll('.cat-pill').forEach(p => {
+        const active = p.dataset.category === activeCategory;
+        p.classList.toggle('bg-slate-900', active);
+        p.classList.toggle('text-white', active);
+        p.classList.toggle('bg-slate-100', !active);
+        p.classList.toggle('text-slate-600', !active);
+      });
+      renderEntries();
+    });
+
+    document.getElementById('emptyResetBtn').addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      activeCategory = 'All';
+      document.querySelectorAll('.cat-pill').forEach(p => {
+        const active = p.dataset.category === 'All';
+        p.classList.toggle('bg-slate-900', active);
+        p.classList.toggle('text-white', active);
+        p.classList.toggle('bg-slate-100', !active);
+        p.classList.toggle('text-slate-600', !active);
+      });
+      renderEntries();
+    });
+
+    // Delegate card clicks & favorite button clicks
+    entriesGrid.addEventListener('click', (e) => {
+      const favBtn = e.target.closest('.fav-toggle-btn');
+      if (favBtn) {
+        e.stopPropagation();
+        toggleFavorite(favBtn.dataset.favId);
+        return;
+      }
+      const card = e.target.closest('.entry-card');
+      if (card) {
+        openReadModal(card.dataset.id);
+      }
+    });
+
+    // Read Modal controls
+    document.getElementById('closeReadModalBtn').addEventListener('click', () => {
+      readModal.classList.add('hidden');
+      readModal.classList.remove('flex');
+    });
+    readModal.addEventListener('click', (e) => {
+      if (e.target === readModal) {
+        readModal.classList.add('hidden');
+        readModal.classList.remove('flex');
+      }
+    });
+    document.getElementById('readFavBtn').addEventListener('click', () => {
+      if (activeReadEntry) toggleFavorite(activeReadEntry.id);
+    });
+    document.getElementById('readAnalyzeBtn').addEventListener('click', async () => {
+      if (!activeReadEntry) return;
+      const box = document.getElementById('readAiBox');
+      const loading = document.getElementById('readAiLoading');
+      const output = document.getElementById('readAiOutput');
+      box.classList.remove('hidden');
+      loading.classList.remove('hidden');
+      output.textContent = '';
+
+      try {
+        const prompt = buildCrossAiPrompt(activeReadEntry.title, activeReadEntry.author || 'Unknown', activeReadEntry.content);
+        const text = await callGemini(prompt);
+        output.textContent = text;
+      } catch (err) {
+        output.textContent = `${err.message || 'Gemini analysis failed.'}\n\nYou can use the "Copy Prompt for Other AIs" button below to analyze this entry.`;
+      } finally {
+        loading.classList.add('hidden');
+      }
+    });
+    document.getElementById('copyEntryPromptBtn').addEventListener('click', () => {
+      if (!activeReadEntry) return;
+      const prompt = buildCrossAiPrompt(activeReadEntry.title, activeReadEntry.author || 'Unknown', activeReadEntry.content);
+      copyTextToClipboard(prompt, 'Prompt copied! Paste into Claude, Copilot, or Perplexity.');
+    });
+
+    // Edit & Delete from Read Modal
+    document.getElementById('readEditBtn').addEventListener('click', () => {
+      if (!activeReadEntry || !activeReadEntry.isPrivate) return;
+      readModal.classList.add('hidden');
+      readModal.classList.remove('flex');
+      openEntryForm(activeReadEntry);
+    });
+
+    document.getElementById('readDeleteBtn').addEventListener('click', () => {
+      if (!activeReadEntry || !activeReadEntry.isPrivate) return;
+      pendingDeleteId = activeReadEntry.id;
+      confirmDeleteModal.classList.remove('hidden');
+      confirmDeleteModal.classList.add('flex');
+    });
+
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      pendingDeleteId = null;
+      confirmDeleteModal.classList.add('hidden');
+      confirmDeleteModal.classList.remove('flex');
+    });
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      const idToDelete = pendingDeleteId;
+      pendingDeleteId = null;
+      confirmDeleteModal.classList.add('hidden');
+      confirmDeleteModal.classList.remove('flex');
+      readModal.classList.add('hidden');
+      readModal.classList.remove('flex');
+
+      privateEntries = privateEntries.filter(e => e.id !== idToDelete);
+      saveLocalState();
+      renderEntries();
+      showToast('Journal entry deleted');
+
+      if (usingFirebase && db && currentUser) {
+        try {
+          await deleteDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'journal', idToDelete));
+        } catch (err) {}
+      }
+    });
+
+    // New / Edit Entry Modal
+    function openEntryForm(existing = null) {
+      document.getElementById('formModalTitle').textContent = existing ? 'Edit Dream Entry' : 'New Dream Entry';
+      document.getElementById('editEntryId').value = existing ? existing.id : '';
+      document.getElementById('entryTitle').value = existing ? existing.title : '';
+      document.getElementById('entryAuthor').value = existing ? existing.author : 'Personal Journal';
+      document.getElementById('entryCategory').value = existing ? existing.category : 'My Journal';
+      document.getElementById('entryContent').value = existing ? existing.content : '';
+      document.getElementById('entryTags').value = existing ? (existing.tags || []).join(', ') : '';
+      entryFormModal.classList.remove('hidden');
+      entryFormModal.classList.add('flex');
+    }
+
+    document.getElementById('openNewEntryBtn').addEventListener('click', () => openEntryForm(null));
+    document.getElementById('closeFormModalBtn').addEventListener('click', () => {
+      entryFormModal.classList.add('hidden');
+      entryFormModal.classList.remove('flex');
+    });
+    document.getElementById('cancelFormBtn').addEventListener('click', () => {
+      entryFormModal.classList.add('hidden');
+      entryFormModal.classList.remove('flex');
+    });
+
+    document.getElementById('entryForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('editEntryId').value.trim();
+      const title = document.getElementById('entryTitle').value.trim();
+      const author = document.getElementById('entryAuthor').value.trim() || 'Personal Journal';
+      const category = document.getElementById('entryCategory').value;
+      const content = document.getElementById('entryContent').value.trim();
+      const tags = document.getElementById('entryTags').value
+        .split(',')
+        .map(t => t.trim().toLowerCase())
+        .filter(Boolean);
+
+      if (!title || !content) return;
+
+      const entryId = editId || `journal-${Date.now()}`;
+      const existing = privateEntries.find(item => item.id === entryId);
+      const entryData = {
+        id: entryId,
+        title,
+        author,
+        category,
+        content,
+        tags,
+        readCount: existing ? (existing.readCount || 0) : 1,
+        createdAt: existing ? (existing.createdAt || Date.now()) : Date.now(),
+        isPrivate: true
+      };
+
+      // Optimistic local update
+      if (existing) {
+        privateEntries = privateEntries.map(item => item.id === entryId ? entryData : item);
+      } else {
+        privateEntries = [entryData, ...privateEntries];
+      }
+      entryFormModal.classList.add('hidden');
+      entryFormModal.classList.remove('flex');
+      saveLocalState();
+      renderEntries();
+      showToast(editId ? 'Entry updated' : 'Saved to your journal');
+
+      if (usingFirebase && db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'journal', entryId), entryData, { merge: true });
+        } catch (err) {
+          showToast('Saved locally (sync unavailable)');
+        }
+      }
+    });
+
+    // Standalone AI Modal
+    document.getElementById('openAiAnalyzerBtn').addEventListener('click', () => {
+      aiModal.classList.remove('hidden');
+      aiModal.classList.add('flex');
+    });
+    document.getElementById('closeAiModalBtn').addEventListener('click', () => {
+      aiModal.classList.add('hidden');
+      aiModal.classList.remove('flex');
+    });
+    aiModal.addEventListener('click', (e) => {
+      if (e.target === aiModal) {
+        aiModal.classList.add('hidden');
+        aiModal.classList.remove('flex');
+      }
+    });
+
+    document.getElementById('runAiBtn').addEventListener('click', async () => {
+      const input = document.getElementById('aiInputText').value.trim();
+      if (!input) {
+        showToast('Please enter a dream or passage first');
+        return;
+      }
+      const loading = document.getElementById('aiModalLoading');
+      const resultBox = document.getElementById('aiModalResult');
+      loading.classList.remove('hidden');
+      resultBox.classList.add('hidden');
+      try {
+        const prompt = buildCrossAiPrompt('Custom Dream / Passage', 'User Input', input);
+        const text = await callGemini(prompt);
+        resultBox.textContent = text;
+        resultBox.classList.remove('hidden');
+      } catch (err) {
+        resultBox.textContent = `${err.message || 'Gemini analysis failed.'}\n\nYou can use "Copy Prompt for Other AIs" to paste this into Claude, Copilot, or Perplexity.`;
+        resultBox.classList.remove('hidden');
+      } finally {
+        loading.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('copyCustomPromptBtn').addEventListener('click', () => {
+      const input = document.getElementById('aiInputText').value.trim();
+      if (!input) {
+        showToast('Please enter a dream or passage first');
+        return;
+      }
+      const prompt = buildCrossAiPrompt('Custom Dream / Passage', 'User Input', input);
+      copyTextToClipboard(prompt, 'Prompt copied! Paste into Claude, Copilot, or Perplexity.');
+    });
+
+    // Backend search interpretation
+    let lastSearchInterpretation = null;
+    document.getElementById('interpretSearchBtn').addEventListener('click', async () => {
+      const q = searchQuery.trim();
+      if (!q) return;
+      const box = document.getElementById('searchInterpretationBox');
+      const loading = document.getElementById('searchAiLoading');
+      const output = document.getElementById('searchAiOutput');
+      const saveBtn = document.getElementById('saveSearchAiBtn');
+      box.classList.remove('hidden');
+      loading.classList.remove('hidden');
+      saveBtn.classList.add('hidden');
+      output.textContent = '';
+
+      try {
+        const prompt = buildCrossAiPrompt(q, 'Dream Search Query', q);
+        const text = await callGemini(prompt);
+        output.textContent = text;
+        lastSearchInterpretation = { query: q, text };
+        saveBtn.classList.remove('hidden');
+      } catch (err) {
+        output.textContent = `${err.message || 'Dream interpretation failed.'}\n\nCheck that GEMINI_API_KEY is configured on the server.`;
+      } finally {
+        loading.classList.add('hidden');
+      }
+    });
+
+    document.getElementById('closeSearchAiBtn').addEventListener('click', () => {
+      document.getElementById('searchInterpretationBox').classList.add('hidden');
+    });
+
+    document.getElementById('saveSearchAiBtn').addEventListener('click', async () => {
+      if (!lastSearchInterpretation) return;
+      const entryId = `journal-${Date.now()}`;
+      const entryData = {
+        id: entryId,
+        title: lastSearchInterpretation.query,
+        author: 'Backend Search',
+        category: 'My Journal',
+        content: lastSearchInterpretation.text,
+        tags: lastSearchInterpretation.query.toLowerCase().split(/\s+/).filter(t => t.length > 2).slice(0, 4),
+        readCount: 1,
+        createdAt: Date.now(),
+        isPrivate: true
+      };
+      privateEntries = [entryData, ...privateEntries];
+      saveLocalState();
+      renderEntries();
+      showToast('Interpretation saved to your journal');
+      if (usingFirebase && db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'journal', entryId), entryData, { merge: true });
+        } catch (err) {}
+      }
+    });
+
+    // Boot app
+    loadLocalState();
+    renderSpotlight();
+    renderEntries();
+    initFirebase();
+  </script>
+</body>
+</html>
